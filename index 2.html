@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Zgłoszeń Części - UR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen">
+            <div class="login-container">
+                <div class="logo">
+                    <i class="fas fa-cogs"></i>
+                    <h1>System Zgłoszeń Części</h1>
+                    <p>Dział Utrzymania Ruchu</p>
+                </div>
+                <div class="login-form">
+                    <select id="user-role" class="form-control">
+                        <option value="">Wybierz rolę...</option>
+                        <option value="serwisant">🔧 Serwisant</option>
+                        <option value="kierownik">👔 Kierownik UR</option>
+                        <option value="magazyn">📦 Magazyn</option>
+                    </select>
+                    <input type="email" id="user-email" class="form-control" placeholder="Email" value="serwisant@test.pl">
+                    <input type="password" id="user-password" class="form-control" placeholder="Hasło" value="test123">
+                    <button onclick="login()" class="btn btn-primary btn-block">
+                        <i class="fas fa-sign-in-alt"></i> Zaloguj
+                    </button>
+                    <div class="demo-accounts">
+                        <small>Demo: serwisant@test.pl / kierownik@test.pl / magazyn@test.pl (hasło: test123)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div id="main-app" class="screen hidden">
+            <nav class="navbar">
+                <div class="nav-brand">
+                    <i class="fas fa-cogs"></i>
+                    <span>System UR</span>
+                </div>
+                <div class="nav-menu">
+                    <button onclick="showView('dashboard')" class="nav-btn active" data-view="dashboard">
+                        <i class="fas fa-chart-line"></i> Dashboard
+                    </button>
+                    <button onclick="showView('zgloszenia')" class="nav-btn" data-view="zgloszenia">
+                        <i class="fas fa-clipboard-list"></i> Zgłoszenia
+                    </button>
+                    <button onclick="showView('maszyny')" class="nav-btn" data-view="maszyny">
+                        <i class="fas fa-industry"></i> Maszyny
+                    </button>
+                    <button onclick="showView('nowe')" class="nav-btn btn-accent" data-view="nowe">
+                        <i class="fas fa-plus"></i> Nowe
+                    </button>
+                </div>
+                <div class="nav-user">
+                    <span id="current-user">Użytkownik</span>
+                    <button onclick="logout()" class="btn btn-sm btn-outline">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </nav>
+
+            <main class="content">
+                <!-- Dashboard -->
+                <div id="view-dashboard" class="view">
+                    <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card stat-new">
+                            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                            <div class="stat-info">
+                                <h3 id="stat-new">0</h3>
+                                <p>Nowe/Oczekujące</p>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-progress">
+                            <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                            <div class="stat-info">
+                                <h3 id="stat-progress">0</h3>
+                                <p>W realizacji</p>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-done">
+                            <div class="stat-icon"><i class="fas fa-check"></i></div>
+                            <div class="stat-info">
+                                <h3 id="stat-done">0</h3>
+                                <p>Zakończone (dzisiaj)</p>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-alert">
+                            <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                            <div class="stat-info">
+                                <h3 id="stat-critical">0</h3>
+                                <p>Krytyczne/Pilne</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <h3>Zgłoszenia w lutym 2026</h3>
+                            <canvas id="chart-zgloszenia"></canvas>
+                        </div>
+                        <div class="card">
+                            <h3>Top Maszyny</h3>
+                            <div id="top-machines" class="top-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zgloszenia List -->
+                <div id="view-zgloszenia" class="view hidden">
+                    <div class="view-header">
+                        <h2><i class="fas fa-clipboard-list"></i> Rejestr Zgłoszeń</h2>
+                        <div class="filters">
+                            <select id="filter-status" onchange="filterZgloszenia()">
+                                <option value="">Wszystkie statusy</option>
+                                <option value="Nowe - Oczekuje na akceptację">Nowe</option>
+                                <option value="Zaakceptowane - W realizacji">W realizacji</option>
+                                <option value="Wydanie z magazynu">Wydanie RW</option>
+                                <option value="Zamówienie do dostawcy">Zamówienie ZZ</option>
+                            </select>
+                            <input type="text" id="filter-search" placeholder="Szukaj..." onkeyup="filterZgloszenia()">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Data</th>
+                                    <th>Serwisant</th>
+                                    <th>Maszyna</th>
+                                    <th>Część</th>
+                                    <th>Ilość</th>
+                                    <th>Priorytet</th>
+                                    <th>Status</th>
+                                    <th>Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zgloszenia-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Maszyny -->
+                <div id="view-maszyny" class="view hidden">
+                    <h2><i class="fas fa-industry"></i> Baza Maszyn</h2>
+                    <div class="machines-grid" id="machines-grid"></div>
+                </div>
+
+                <!-- Nowe Zgloszenie -->
+                <div id="view-nowe" class="view hidden">
+                    <h2><i class="fas fa-plus-circle"></i> Nowe Zgłoszenie</h2>
+                    <div class="form-container">
+                        <form id="form-zgloszenie" onsubmit="submitZgloszenie(event)">
+                            <div class="form-section">
+                                <h3>Dane podstawowe</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Maszyna</label>
+                                        <select id="zgl-maszyna" class="form-control" required>
+                                            <option value="">Wybierz maszynę...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Serwisant</label>
+                                        <input type="text" id="zgl-serwisant" class="form-control" readonly>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h3>Informacje o części</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Nazwa części</label>
+                                        <input type="text" id="zgl-nazwa" class="form-control" required placeholder="np. Siłownik pneumatyczny">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Indeks magazynowy</label>
+                                        <input type="text" id="zgl-indeks" class="form-control" placeholder="np. PNEU-SIL-100">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Ilość</label>
+                                        <input type="number" id="zgl-ilosc" class="form-control" min="1" value="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Priorytet</label>
+                                        <select id="zgl-priorytet" class="form-control" required>
+                                            <option value="normalny">Normalny</option>
+                                            <option value="pilny">Pilny (awaria)</option>
+                                            <option value="krytyczny">Krytyczny (postój)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h3>Uzasadnienie</h3>
+                                <div class="form-group">
+                                    <textarea id="zgl-uwagi" class="form-control" rows="4" placeholder="Opisz usterkę lub powód zgłoszenia..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-paper-plane"></i> Wyślij do akceptacji
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Modal Szczegoly -->
+                <div id="modal-szczegoly" class="modal hidden">
+                    <div class="modal-content modal-large">
+                        <div class="modal-header">
+                            <h2>Szczegóły Zgłoszenia <span id="modal-id"></span></h2>
+                            <button onclick="closeModal()" class="btn-close">&times;</button>
+                        </div>
+                        <div class="modal-body" id="modal-body"></div>
+                        <div class="modal-footer" id="modal-actions"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
